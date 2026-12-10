@@ -1,0 +1,134 @@
+body {
+    background: #f5f7f5;
+}
+
+.summary-card {
+    border: 0;
+    box-shadow: 0 0.125rem 0.5rem rgb(24 48 32 / 8%);
+}
+
+.consumption-cell {
+    min-width: 140px;
+}
+
+.progress {
+    height: 0.65rem;
+}
+
+.energy-history-chart {
+    display: block;
+    width: 100%;
+    height: 280px;
+}
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.875rem;
+}
+
+.legend-swatch {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.35rem;
+    border-radius: 0.15rem;
+}
+
+.manual-swatch {
+    background: #198754;
+}
+
+.simulated-swatch {
+    background: #0dcaf0;
+}
+
+.insight-metric,
+.recommendation-card {
+    padding: 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    background: #fff;
+}
+
+.insight-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.insight-metric strong {
+    font-size: 1.25rem;
+}
+
+.ai-analysis-content {
+    max-width: 100%;
+    color: #26352b;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.ai-analysis-content > :first-child {
+    margin-top: 0;
+}
+
+.ai-analysis-content > :last-child {
+    margin-bottom: 0;
+}
+
+.ai-analysis-content h4,
+.ai-analysis-content h5,
+.ai-analysis-content h6 {
+    margin: 1.25rem 0 0.5rem;
+    color: #245c39;
+    line-height: 1.3;
+}
+
+.ai-analysis-content h4 {
+    font-size: 1.2rem;
+}
+
+.ai-analysis-content h5 {
+    font-size: 1.08rem;
+}
+
+.ai-analysis-content h6 {
+    font-size: 1rem;
+}
+
+.ai-analysis-content p,
+.ai-analysis-content ul,
+.ai-analysis-content ol {
+    margin: 0 0 0.85rem;
+}
+
+.ai-analysis-content ul,
+.ai-analysis-content ol {
+    padding-left: 1.4rem;
+}
+
+.ai-analysis-content li + li {
+    margin-top: 0.35rem;
+}
+
+.ai-analysis-content code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    background: #edf2ee;
+    color: #394d3e;
+    white-space: break-spaces;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 575.98px) {
+    .ai-analysis-content {
+        font-size: 0.95rem;
+        line-height: 1.6;
+    }
+
+    .ai-analysis-content ul,
+    .ai-analysis-content ol {
+        padding-left: 1.2rem;
+    }
+}
