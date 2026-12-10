@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import os
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -43,11 +44,54 @@ else:
         "DEBUG must be set to a boolean value (true/false, 1/0, yes/no, or on/off)."
     )
 
+VERCEL_ENV = os.environ.get("VERCEL_ENV", "").strip().lower()
+IS_VERCEL = (
+    os.environ.get("VERCEL", "").strip().lower() in {"1", "true"}
+    or bool(VERCEL_ENV)
+)
+IS_VERCEL_DEPLOYMENT = IS_VERCEL and VERCEL_ENV != "development"
+VERCEL_HOSTS = {
+    name: os.environ.get(name, "").strip()
+    for name in (
+        "VERCEL_URL",
+        "VERCEL_BRANCH_URL",
+        "VERCEL_PROJECT_PRODUCTION_URL",
+    )
+}
+if IS_VERCEL_DEPLOYMENT:
+    DEBUG = False
+
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
+for host in VERCEL_HOSTS.values():
+    if host and host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+CSRF_HOSTS = [
+    VERCEL_HOSTS["VERCEL_URL"],
+    VERCEL_HOSTS["VERCEL_BRANCH_URL"],
+]
+if VERCEL_ENV == "production":
+    CSRF_HOSTS.append(VERCEL_HOSTS["VERCEL_PROJECT_PRODUCTION_URL"])
+for host in CSRF_HOSTS:
+    origin = f"https://{host}" if host else ""
+    if origin and origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(origin)
+
+if IS_VERCEL_DEPLOYMENT:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
 
 
 def _read_electricity_tariff():
@@ -82,6 +126,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -113,12 +158,27 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+def _database_configuration():
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if database_url:
+        return dj_database_url.parse(
+            database_url,
+            conn_max_age=0 if IS_VERCEL_DEPLOYMENT else 600,
+            conn_health_checks=True,
+        )
+
+    if IS_VERCEL_DEPLOYMENT:
+        raise ImproperlyConfigured(
+            "Set DATABASE_URL to an external PostgreSQL database on Vercel."
+        )
+
+    return {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
     }
-}
+
+
+DATABASES = {"default": _database_configuration()}
 
 
 # Password validation
@@ -155,7 +215,16 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # Set WATTWISE_ELECTRICITY_TARIFF_PER_KWH in the environment (UGX per kWh).
 WATTWISE_ELECTRICITY_TARIFF_PER_KWH = _read_electricity_tariff()
@@ -169,6 +238,10 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': (
+            'django.core.mail.backends.smtp.EmailBackend'
+            if IS_VERCEL_DEPLOYMENT
+            else 'django.core.mail.backends.console.EmailBackend'
+        ),
     },
 }

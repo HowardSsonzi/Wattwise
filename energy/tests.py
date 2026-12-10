@@ -3,7 +3,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from config.settings import _read_electricity_tariff
+from config.settings import _database_configuration, _read_electricity_tariff
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -34,6 +34,14 @@ from .models import Appliance, EnergyReading
 from .simulation import generate_simulated_reading
 
 
+TEST_STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
+
 class ElectricityTariffConfigurationTests(SimpleTestCase):
     def test_environment_tariff_is_loaded_as_a_decimal(self):
         with patch.dict(
@@ -51,6 +59,48 @@ class ElectricityTariffConfigurationTests(SimpleTestCase):
             {"WATTWISE_ELECTRICITY_TARIFF_PER_KWH": ""},
         ):
             self.assertIsNone(_read_electricity_tariff())
+
+
+class DatabaseConfigurationTests(SimpleTestCase):
+    def test_database_url_configures_postgresql(self):
+        with patch.dict(
+            "os.environ",
+            {"DATABASE_URL": "postgresql://user:password@localhost:5432/wattwise"},
+        ):
+            database = _database_configuration()
+
+        self.assertEqual(database["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(database["NAME"], "wattwise")
+        self.assertEqual(database["CONN_MAX_AGE"], 600)
+        self.assertTrue(database["CONN_HEALTH_CHECKS"])
+
+    def test_vercel_uses_short_lived_postgresql_connections(self):
+        with (
+            patch("config.settings.IS_VERCEL_DEPLOYMENT", True),
+            patch.dict(
+                "os.environ",
+                {"DATABASE_URL": "postgresql://user:password@localhost:5432/wattwise"},
+            ),
+        ):
+            database = _database_configuration()
+
+        self.assertEqual(database["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(database["CONN_MAX_AGE"], 0)
+
+    def test_vercel_requires_a_persistent_database_url(self):
+        with (
+            patch("config.settings.IS_VERCEL_DEPLOYMENT", True),
+            patch.dict("os.environ", {"DATABASE_URL": ""}),
+        ):
+            with self.assertRaises(ImproperlyConfigured):
+                _database_configuration()
+
+    def test_missing_database_url_keeps_the_local_sqlite_database(self):
+        with patch.dict("os.environ", {"DATABASE_URL": ""}):
+            database = _database_configuration()
+
+        self.assertEqual(database["ENGINE"], "django.db.backends.sqlite3")
+        self.assertEqual(database["NAME"].name, "db.sqlite3")
 
 
 class ApplianceCalculationTests(TestCase):
@@ -270,6 +320,7 @@ class EnergyModelTests(TestCase):
         self.assertIsNone(reading.appliance)
 
 
+@override_settings(STORAGES=TEST_STORAGES)
 class EnergyDashboardTests(TestCase):
     @override_settings(WATTWISE_ELECTRICITY_TARIFF_PER_KWH=None)
     def test_dashboard_shows_missing_tariff_without_inventing_a_cost(self):
@@ -799,6 +850,7 @@ class AIAnalysisServiceTests(TestCase):
         self.assertEqual(comparison["recent_period_days_with_manual_readings"], 0)
 
 
+@override_settings(STORAGES=TEST_STORAGES)
 class AIAnalysisViewTests(TestCase):
     @patch("energy.views.analyze_energy", return_value="Evidence-based advice.")
     def test_post_displays_analysis_and_generated_timestamp(self, analyze_mock):
