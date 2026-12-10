@@ -13,6 +13,9 @@
         <div class="container">
             <a class="navbar-brand fw-bold" href="{% url 'energy:dashboard' %}">WattWise</a>
             <span class="navbar-text text-white">Community energy intelligence</span>
+            {% if user.is_staff %}
+                <a class="btn btn-outline-light btn-sm ms-auto" href="{% url 'energy:notion_tasks' %}">Notion tasks</a>
+            {% endif %}
         </div>
     </nav>
 

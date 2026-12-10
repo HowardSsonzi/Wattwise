@@ -22,6 +22,9 @@ with a 20-second request timeout.
 | `WATTWISE_ELECTRICITY_TARIFF_PER_KWH` | Required for tariff-based estimates; set the applicable commercial tariff in UGX/kWh. |
 | `GEMINI_API_KEY` | Optional. Required to enable Gemini analysis. Keep it secret. |
 | `GEMINI_MODEL` | Optional. Set the Gemini model when enabling AI analysis. |
+| `NOTION_API_KEY` | Required to enable Notion task management. Keep it secret. |
+| `NOTION_PROJECTS_DATABASE_ID` | Required. ID of the existing Notion Projects database. |
+| `NOTION_TASKS_DATABASE_ID` | Required. ID of the existing Notion Tasks database. |
 | `ALLOWED_HOSTS` | Optional comma-separated additional hostnames, such as custom domains. Vercel deployment hostnames are added automatically. |
 | `CSRF_TRUSTED_ORIGINS` | Optional comma-separated HTTPS origins for custom domains. Vercel deployment origins are added automatically. |
 
@@ -45,6 +48,24 @@ connection URL when the database provider offers one. The local `db.sqlite3`
 is not copied to production; transfer any data that must be retained
 separately. Use separate databases for Development, Preview, and Production so
 preview deployments cannot change production records.
+
+### Notion task management
+
+The staff-only page at `/notion/tasks/` reads the existing `wattwise` project
+and its related tasks from the configured databases. It discovers each
+database's data source through the Notion API; it does not create projects,
+databases, or local Django task tables. Sign in with an existing Django staff
+account through `/admin/`. The public energy dashboard remains available as
+before.
+
+Share both existing databases with the Notion integration and grant the
+content read, insert, and update capabilities needed to view and manage tasks.
+The Tasks database must retain its `Project` relation to the Projects database.
+Task status and select-assignee choices come from the current Notion schema;
+people assignees come from workspace users. If people assignees are used, also
+grant the integration user-information capability. Set the three `NOTION_*`
+variables in the Vercel Production environment (and local `.env` for local
+development). No production migration is required.
 
 ### Migrations
 

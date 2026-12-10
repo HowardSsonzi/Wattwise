@@ -232,6 +232,14 @@ WATTWISE_ELECTRICITY_TARIFF_PER_KWH = _read_electricity_tariff()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
 
+NOTION_API_KEY = os.environ.get("NOTION_API_KEY", "").strip()
+NOTION_PROJECTS_DATABASE_ID = os.environ.get(
+    "NOTION_PROJECTS_DATABASE_ID", ""
+).strip()
+NOTION_TASKS_DATABASE_ID = os.environ.get(
+    "NOTION_TASKS_DATABASE_ID", ""
+).strip()
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration

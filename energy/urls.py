@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import notion_views, views
 
 app_name = "energy"
 
@@ -13,5 +13,16 @@ urlpatterns = [
         "readings/simulate/",
         views.generate_simulated_reading_view,
         name="simulate_reading",
+    ),
+    path("notion/tasks/", notion_views.notion_tasks, name="notion_tasks"),
+    path(
+        "notion/tasks/create/",
+        notion_views.create_notion_task,
+        name="create_notion_task",
+    ),
+    path(
+        "notion/tasks/<str:task_id>/update/",
+        notion_views.update_notion_task,
+        name="update_notion_task",
     ),
 ]
