@@ -341,6 +341,16 @@ class NotionViewAccessTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].startswith("/admin/login/"))
 
+    def test_dashboard_navigation_shows_notion_link_only_to_staff(self):
+        notion_link = f'href="{reverse("energy:notion_tasks")}"'
+
+        response = self.client.get(reverse("energy:dashboard"))
+        self.assertNotContains(response, notion_link)
+
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("energy:dashboard"))
+        self.assertContains(response, notion_link)
+
     @patch("energy.notion_views.NotionService")
     def test_staff_can_view_tasks_without_exposing_them_on_public_dashboard(
         self, service_class

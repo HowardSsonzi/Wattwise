@@ -1,117 +1,127 @@
+{% extends "energy/base.html" %}
 {% load static %}
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WattWise | Energy dashboard</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{% static 'energy/styles.css' %}" rel="stylesheet">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-success">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="{% url 'energy:dashboard' %}">WattWise</a>
-            <span class="navbar-text text-white">Community energy intelligence</span>
-            {% if user.is_staff %}
-                <a class="btn btn-outline-light btn-sm ms-auto" href="{% url 'energy:notion_tasks' %}">Notion tasks</a>
-            {% endif %}
-        </div>
-    </nav>
-
-    <main class="container py-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+{% block title %}WattWise | Energy dashboard{% endblock %}
+{% block page_scripts %}
+    <script src="{% static 'energy/markdown.js' %}" defer></script>
+    <script src="{% static 'energy/dashboard.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+        <header class="app-page-heading dashboard-page-heading">
             <div>
-                <h1 class="h2 mb-1">Energy dashboard</h1>
-                <p class="text-secondary mb-0">A snapshot of recorded usage and registered appliances.</p>
+                <p class="eyebrow">ENERGY INTELLIGENCE</p>
+                <h1>Energy overview</h1>
+                <p class="mb-0">A clear view of consumption, estimated costs, and your registered appliances.</p>
             </div>
-            <a class="btn btn-success" href="#register-appliance">Register an appliance</a>
-        </div>
+            <a class="btn btn-success" href="#register-appliance">
+                <span class="button-symbol" aria-hidden="true">+</span>
+                Register an appliance
+            </a>
+        </header>
 
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <section class="row g-3 mb-4" aria-label="Energy summary">
-            <div class="col-md-4">
-                <div class="card summary-card h-100">
+        <section class="row g-3 mb-4 dashboard-kpis" aria-label="Energy summary">
+            <div class="col-md-6 col-xl-4">
+                <article class="card metric-card metric-card-energy h-100">
                     <div class="card-body">
-                        <p class="text-secondary mb-1">Recorded energy consumption</p>
-                        <p class="display-6 mb-0">{{ total_energy|floatformat:3 }} <span class="fs-5">kWh</span></p>
-                        <small class="text-secondary">
+                        <div class="metric-card-heading">
+                            <span class="metric-label">Recorded consumption</span>
+                            <span class="metric-icon metric-icon-green" aria-hidden="true">kWh</span>
+                        </div>
+                        <p class="metric-value">{{ total_energy|floatformat:3 }} <span>kWh</span></p>
+                        <div class="metric-card-footer">
+                            <span class="data-chip data-chip-manual">Manual {{ manual_energy|floatformat:3 }} kWh</span>
+                            <span class="data-chip data-chip-simulated">Simulated {{ simulated_energy|floatformat:3 }} kWh</span>
+                        </div>
+                        <small class="metric-caption">
                             Combined readings: manual {{ manual_energy|floatformat:3 }} kWh;
                             simulated {{ simulated_energy|floatformat:3 }} kWh.
                         </small>
                     </div>
-                </div>
+                </article>
             </div>
-            <div class="col-md-4">
-                <div class="card summary-card h-100">
+            <div class="col-md-6 col-xl-4">
+                <article class="card metric-card h-100">
                     <div class="card-body">
-                        <p class="text-secondary mb-1">Estimated electricity expenditure</p>
+                        <div class="metric-card-heading">
+                            <span class="metric-label">Estimated expenditure</span>
+                            <span class="metric-icon metric-icon-neutral" aria-hidden="true">UGX</span>
+                        </div>
                         {% if tariff_configured %}
-                            <p class="display-6 mb-0">UGX {{ estimated_cost|floatformat:2 }}</p>
-                            <small class="text-secondary">
-                                Estimate from all recorded readings using the configured tariff; includes
-                                {{ manual_energy|floatformat:3 }} manual and
-                                {{ simulated_energy|floatformat:3 }} simulated kWh. Not a bill.
-                            </small>
+                            <p class="metric-value">UGX {{ estimated_cost|floatformat:2 }}</p>
+                            <small class="metric-caption">Based on all recorded readings and the configured tariff. Estimate only, not a bill.</small>
                         {% else %}
-                            <p class="h4 mt-3">Tariff not configured</p>
-                            <small class="text-secondary">Set WATTWISE_ELECTRICITY_TARIFF_PER_KWH to show an estimate.</small>
+                            <p class="metric-value metric-value-message">Tariff not configured</p>
+                            <small class="metric-caption">Set WATTWISE_ELECTRICITY_TARIFF_PER_KWH to show a cost estimate.</small>
                         {% endif %}
                     </div>
-                </div>
+                </article>
             </div>
-            <div class="col-md-4">
-                <div class="card summary-card h-100">
+            <div class="col-md-6 col-xl-4">
+                <article class="card metric-card h-100">
                     <div class="card-body">
-                        <p class="text-secondary mb-1">Registered appliances</p>
-                        <p class="display-6 mb-0">{{ appliance_count }}</p>
-                        <small class="text-secondary">Active and inactive appliances</small>
+                        <div class="metric-card-heading">
+                            <span class="metric-label">Registered appliances</span>
+                            <span class="metric-icon metric-icon-neutral" aria-hidden="true">ASSETS</span>
+                        </div>
+                        <p class="metric-value">{{ appliance_count }}</p>
+                        <small class="metric-caption">Active and inactive appliances</small>
                     </div>
-                </div>
+                </article>
             </div>
         </section>
 
-        <section class="row g-3 mb-4" aria-label="Latest recorded measurements">
-            <div class="col-md-4">
-                <div class="card summary-card h-100"><div class="card-body">
-                    <p class="text-secondary mb-1">Latest voltage</p>
-                    <p class="h3 mb-0">{% if latest_reading %}{{ latest_reading.voltage }} V{% else %}—{% endif %}</p>
-                </div></div>
+        <section class="latest-readings mb-5" aria-label="Latest recorded measurements">
+            <div class="section-heading section-heading-compact">
+                <div>
+                    <p class="eyebrow">LATEST MEASUREMENT</p>
+                    <h2>Electrical readings</h2>
+                </div>
+                {% if latest_reading %}
+                    <span class="source-label{% if latest_reading.source == 'simulated' %} source-label-simulated{% else %} source-label-manual{% endif %}">
+                        {{ latest_reading.get_source_display }}{% if latest_reading.source == "simulated" %} · demonstration data{% endif %}
+                    </span>
+                {% endif %}
             </div>
-            <div class="col-md-4">
-                <div class="card summary-card h-100"><div class="card-body">
-                    <p class="text-secondary mb-1">Latest current</p>
-                    <p class="h3 mb-0">{% if latest_reading %}{{ latest_reading.current }} A{% else %}—{% endif %}</p>
-                </div></div>
+            <div class="row g-3">
+                <div class="col-sm-4">
+                    <article class="reading-stat">
+                        <span class="reading-stat-label">Latest voltage</span>
+                        <p class="reading-stat-value">{% if latest_reading %}{{ latest_reading.voltage }}{% else %}—{% endif %}<span>V</span></p>
+                    </article>
+                </div>
+                <div class="col-sm-4">
+                    <article class="reading-stat">
+                        <span class="reading-stat-label">Latest current</span>
+                        <p class="reading-stat-value">{% if latest_reading %}{{ latest_reading.current }}{% else %}—{% endif %}<span>A</span></p>
+                    </article>
+                </div>
+                <div class="col-sm-4">
+                    <article class="reading-stat">
+                        <span class="reading-stat-label">Latest power</span>
+                        <p class="reading-stat-value">{% if latest_reading %}{{ latest_reading.power }}{% else %}—{% endif %}<span>W</span></p>
+                    </article>
+                </div>
             </div>
-            <div class="col-md-4">
-                <div class="card summary-card h-100"><div class="card-body">
-                    <p class="text-secondary mb-1">Latest power</p>
-                    <p class="h3 mb-0">{% if latest_reading %}{{ latest_reading.power }} W{% else %}—{% endif %}</p>
-                </div></div>
-            </div>
-            {% if latest_reading %}
-                <div class="col-12"><small class="text-secondary">
-                    Latest reading is marked <strong>{{ latest_reading.get_source_display }}</strong>
-                    {% if latest_reading.source == "simulated" %}and is not a real sensor measurement.{% endif %}
-                </small></div>
+            {% if latest_reading and latest_reading.source == "simulated" %}
+                <p class="measurement-disclaimer mb-0">This is demonstration data, not a real sensor measurement.</p>
             {% endif %}
         </section>
 
-        <section class="card mb-4">
-            <div class="card-header bg-white"><h2 class="h5 mb-0">Energy Insights</h2></div>
+        <section class="card energy-insights mb-5">
             <div class="card-body">
-                <p class="text-secondary">
-                    These appliance-based estimates use rated power, quantity, and reported average daily usage.
+                <header class="section-heading">
+                    <div>
+                        <p class="eyebrow">APPLIANCE ANALYSIS</p>
+                        <h2>Energy insights</h2>
+                        <p class="mb-0">Modelled consumption, estimated costs, and practical recommendations.</p>
+                    </div>
+                    <span class="estimate-label">ESTIMATES · NOT METERED</span>
+                </header>
+                <p class="section-description">
+                    Appliance estimates use rated power, quantity, and reported average daily usage.
                     They are separate from recorded readings and are not measured consumption.
                 </p>
                 {% if tariff_configured %}
-                    <p class="small text-secondary">
+                    <p class="tariff-note">
                         Cost estimates use Uganda's approved average commercial electricity tariff of
                         UGX {{ tariff_per_kwh|floatformat:1 }}/kWh, effective October-December 2026.
                         This is a flat average for the MVP, not a complete bill, and does not model
@@ -119,7 +129,7 @@
                     </p>
                 {% endif %}
 
-                <div class="row g-3 mb-4">
+                <div class="row g-3 mb-4 estimate-grid">
                     <div class="col-sm-6 col-xl-3">
                         <div class="insight-metric h-100">
                             <span class="text-secondary">Estimated appliance use per day</span>
@@ -166,9 +176,9 @@
                 {% endif %}
 
                 {% if appliances %}
-                    <h3 class="h6">Appliance consumption ranking</h3>
-                    <div class="table-responsive">
-                        <table class="table align-middle">
+                    <h3 class="subsection-heading">Appliance consumption ranking</h3>
+                    <div class="table-responsive ranking-table-wrap">
+                        <table class="table align-middle ranking-table">
                             <thead>
                                 <tr><th scope="col">Rank</th><th scope="col">Appliance</th><th scope="col">Category</th><th scope="col">Rated power</th><th scope="col">Reported use</th><th scope="col">Estimated daily use</th><th scope="col">Estimated 30-day use</th></tr>
                             </thead>
@@ -196,9 +206,9 @@
                     <p class="text-secondary">No active appliances are available to rank.</p>
                 {% endif %}
 
-                <h3 class="h6 mt-4">Recommendations</h3>
+                <h3 class="subsection-heading recommendations-heading">Recommendations</h3>
                 {% if energy_recommendations %}
-                    <div class="row g-3">
+                    <div class="row g-3 recommendations-grid">
                         {% for recommendation in energy_recommendations %}
                             <div class="col-md-6">
                                 <article class="recommendation-card h-100">
@@ -217,82 +227,107 @@
             </div>
         </section>
 
-        <section class="card mb-4" aria-labelledby="ai-analyst-heading">
-            <div class="card-header bg-white">
-                <h2 class="h5 mb-0" id="ai-analyst-heading">AI Energy Analyst</h2>
-            </div>
-            <div class="card-body">
-                <p class="text-secondary">
-                    Get an advisory analysis of WattWise's appliance estimates and recorded energy data.
-                    Manual readings are user-entered; simulated readings are demonstration data and are
-                    never treated as real-world evidence.
-                </p>
-                <form id="ai-analysis-form" method="post" action="{% url 'energy:analyze_energy' %}">
-                    {% csrf_token %}
-                    <button class="btn btn-success" id="ai-analysis-button" type="submit">
-                        Analyse my energy
-                    </button>
-                    <span id="ai-analysis-loading" class="ms-2 text-secondary" role="status" aria-live="polite" hidden>
-                        Analysing your energy data...
-                    </span>
-                </form>
-
-                {% if ai_analysis_error %}
-                    <div class="alert alert-warning mt-3 mb-0" id="ai-analysis-error" role="alert">
-                        {{ ai_analysis_error }}
+        <div class="row g-4 mb-5 dashboard-analysis-grid">
+            <div class="col-xl-7">
+                <section class="card chart-panel h-100">
+                    <div class="card-body">
+                        <header class="section-heading">
+                            <div>
+                                <p class="eyebrow">RECORDED CONSUMPTION</p>
+                                <h2>Seven-day energy history</h2>
+                            </div>
+                            <span class="chart-period">7 DAYS</span>
+                        </header>
+                        {% if has_history %}
+                            <div class="chart-legend mb-2">
+                                <span><i class="legend-swatch manual-swatch"></i>Manual readings</span>
+                                <span><i class="legend-swatch simulated-swatch"></i>Simulated readings</span>
+                            </div>
+                            <canvas id="energy-history-chart" class="energy-history-chart" role="img" aria-label="Daily energy consumption over the last seven days, separated into manual and simulated readings"></canvas>
+                            <p class="chart-caption mb-0">Daily recorded kWh. Simulated values are demonstration data, not sensor measurements.</p>
+                            {{ history|json_script:"energy-history-data" }}
+                        {% else %}
+                            <div class="empty-state">
+                                <span class="empty-state-mark" aria-hidden="true">—</span>
+                                <p class="mb-1">No recent readings yet</p>
+                                <small>Recorded energy history for the last seven days will appear here.</small>
+                            </div>
+                        {% endif %}
                     </div>
-                {% endif %}
-
-                {% if ai_analysis %}
-                    <article class="recommendation-card mt-3" id="ai-analysis-result" aria-live="polite">
-                        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                            <h3 class="h6 mb-0">Analysis</h3>
-                            <small class="text-secondary">
-                                Generated {{ ai_analysis_generated_at|date:"Y-m-d H:i T" }}
-                            </small>
-                        </div>
-                        <div
-                            id="ai-analysis-rendered"
-                            class="ai-analysis-content"
-                            aria-live="polite"
-                        ></div>
-                        {{ ai_analysis|json_script:"ai-analysis-markdown-data" }}
-                        <noscript>
-                            <p class="small text-secondary mt-2 mb-0">
-                                Enable JavaScript to format the AI analysis.
-                            </p>
-                        </noscript>
-                        <p class="small text-secondary mt-3 mb-0">
-                            AI recommendations are advisory. Verify readings and use your judgement before acting.
+                </section>
+            </div>
+            <div class="col-xl-5">
+                <section class="card ai-panel h-100" aria-labelledby="ai-analyst-heading">
+                    <div class="card-body">
+                        <header class="section-heading">
+                            <div>
+                                <p class="eyebrow">WATTWISE ASSIST</p>
+                                <h2 id="ai-analyst-heading">AI energy analyst</h2>
+                            </div>
+                            <span class="ai-mark" aria-hidden="true">AI</span>
+                        </header>
+                        <p class="section-description">
+                            Get an advisory analysis of appliance estimates and recorded data.
+                            Manual readings are user-entered; simulated readings are demonstration data,
+                            never real-world evidence.
                         </p>
-                    </article>
-                {% endif %}
-            </div>
-        </section>
+                        <form id="ai-analysis-form" method="post" action="{% url 'energy:analyze_energy' %}">
+                            {% csrf_token %}
+                            <button class="btn btn-success" id="ai-analysis-button" type="submit">
+                                Analyse my energy
+                            </button>
+                            <span id="ai-analysis-loading" class="ms-2 text-secondary" role="status" aria-live="polite" hidden>
+                                Analysing your energy data...
+                            </span>
+                        </form>
 
-        <section class="card mb-4">
-            <div class="card-header bg-white"><h2 class="h5 mb-0">Seven-day energy history</h2></div>
-            <div class="card-body">
-                {% if has_history %}
-                    <div class="chart-legend mb-2">
-                        <span><i class="legend-swatch manual-swatch"></i>Manual readings</span>
-                        <span><i class="legend-swatch simulated-swatch"></i>Simulated readings</span>
+                        {% if ai_analysis_error %}
+                            <div class="alert alert-warning mt-3 mb-0" id="ai-analysis-error" role="alert">
+                                {{ ai_analysis_error }}
+                            </div>
+                        {% endif %}
+
+                        {% if ai_analysis %}
+                            <article class="ai-result mt-4" id="ai-analysis-result" aria-live="polite">
+                                <div class="ai-result-heading">
+                                    <h3>Analysis</h3>
+                                    <small class="text-secondary">
+                                        Generated {{ ai_analysis_generated_at|date:"Y-m-d H:i T" }}
+                                    </small>
+                                </div>
+                                <div
+                                    id="ai-analysis-rendered"
+                                    class="ai-analysis-content"
+                                    aria-live="polite"
+                                ></div>
+                                {{ ai_analysis|json_script:"ai-analysis-markdown-data" }}
+                                <noscript>
+                                    <p class="small text-secondary mt-2 mb-0">
+                                        Enable JavaScript to format the AI analysis.
+                                    </p>
+                                </noscript>
+                                <p class="ai-disclaimer mb-0">
+                                    AI recommendations are advisory. Verify readings and use your judgement before acting.
+                                </p>
+                            </article>
+                        {% endif %}
                     </div>
-                    <canvas id="energy-history-chart" class="energy-history-chart" role="img" aria-label="Daily energy consumption over the last seven days, separated into manual and simulated readings"></canvas>
-                    <p class="small text-secondary mb-0">Daily recorded kWh; simulated values are demonstration data, not sensor measurements.</p>
-                    {{ history|json_script:"energy-history-data" }}
-                {% else %}
-                    <p class="text-secondary mb-0">No energy readings are recorded in the last seven days.</p>
-                {% endif %}
+                </section>
             </div>
-        </section>
+        </div>
 
-        <section class="card mb-4">
-            <div class="card-header bg-white"><h2 class="h5 mb-0">Recent energy readings</h2></div>
+        <section class="card data-table-card mb-5">
+            <div class="card-header data-table-header">
+                <div>
+                    <p class="eyebrow">METER ACTIVITY</p>
+                    <h2>Recent energy readings</h2>
+                </div>
+                <span class="table-caption">Latest 10 records</span>
+            </div>
             <div class="card-body p-0">
                 {% if recent_readings %}
                     <div class="table-responsive">
-                        <table class="table table-striped align-middle mb-0">
+                        <table class="table table-striped align-middle mb-0 readings-table">
                             <thead><tr><th>Recorded</th><th>Device</th><th>Appliance</th><th>Voltage</th><th>Current</th><th>Power</th><th>Duration</th><th>Energy</th><th>Source</th></tr></thead>
                             <tbody>
                                 {% for reading in recent_readings %}
@@ -332,12 +367,20 @@
             </div>
         </section>
 
-        <section class="row g-3 mb-4">
+        <section class="data-entry-section mb-5" aria-labelledby="data-entry-heading">
+            <header class="section-heading">
+                <div>
+                    <p class="eyebrow">DATA CAPTURE</p>
+                    <h2 id="data-entry-heading">Add energy readings</h2>
+                    <p class="mb-0">Enter a real reading or generate clearly labelled demonstration data.</p>
+                </div>
+            </header>
+            <div class="row g-3">
             <div class="col-lg-7">
-                <div class="card h-100">
-                    <div class="card-header bg-white"><h2 class="h5 mb-0">Enter a manual reading</h2></div>
+                <div class="card h-100 manual-entry-card">
+                    <div class="card-header bg-white"><h3>Manual reading</h3><span class="source-label source-label-manual">USER ENTERED</span></div>
                     <div class="card-body">
-                        <p class="small text-secondary">Values entered here are stored with the source marked Manual.</p>
+                        <p class="form-intro">Values entered here are stored with the source marked Manual.</p>
                         <form method="post" action="{% url 'energy:submit_reading' %}" novalidate>
                             {% csrf_token %}
                             <div class="row g-3">
@@ -357,10 +400,10 @@
                 </div>
             </div>
             <div class="col-lg-5">
-                <div class="card h-100 border-info">
-                    <div class="card-header bg-white"><h2 class="h5 mb-0">Generate a demonstration reading</h2></div>
+                <div class="card h-100 simulated-entry-card">
+                    <div class="card-header bg-white"><h3>Simulated reading</h3><span class="source-label source-label-simulated">DEMONSTRATION</span></div>
                     <div class="card-body">
-                        <p class="small text-secondary">A reading is generated only when you submit this form. It is always labeled Simulated and is not an actual sensor measurement.</p>
+                        <p class="form-intro">A reading is generated only when you submit this form. It is always labeled Simulated and is not an actual sensor measurement.</p>
                         <form method="post" action="{% url 'energy:simulate_reading' %}">
                             {% csrf_token %}
                             <label class="form-label" for="{{ simulated_reading_form.appliance.id_for_label }}">{{ simulated_reading_form.appliance.label }}</label>
@@ -372,10 +415,16 @@
                     </div>
                 </div>
             </div>
+            </div>
         </section>
 
-        <section class="card" id="register-appliance">
-            <div class="card-header bg-white"><h2 class="h5 mb-0">Register an appliance</h2></div>
+        <section class="card appliance-entry-card" id="register-appliance" aria-labelledby="register-appliance-heading">
+            <div class="card-header bg-white">
+                <div>
+                    <p class="eyebrow">ASSET MANAGEMENT</p>
+                    <h2 id="register-appliance-heading">Register an appliance</h2>
+                </div>
+            </div>
             <div class="card-body">
                 <form method="post" action="{% url 'energy:add_appliance' %}" novalidate>
                     {% csrf_token %}
@@ -397,9 +446,4 @@
                 </form>
             </div>
         </section>
-    </main>
-    <script src="{% static 'energy/markdown.js' %}" defer></script>
-    <script src="{% static 'energy/dashboard.js' %}" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
-</body>
-</html>
+{% endblock %}

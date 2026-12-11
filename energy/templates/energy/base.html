@@ -1,0 +1,85 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}WattWise | Energy intelligence{% endblock %}</title>
+    <link href="{% static 'vendor/bootstrap-5.3.3/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'energy/styles.css' %}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="app-sidebar">
+            <div class="app-sidebar-header">
+                <a class="app-brand" href="{% url 'energy:dashboard' %}">
+                    <span class="app-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                            <path d="M13.2 2.5 4.8 13h5.7l-.7 8.5L19.2 10h-6.1l.1-7.5Z"></path>
+                        </svg>
+                    </span>
+                    <span>WattWise</span>
+                </a>
+                <button
+                    class="app-nav-toggle d-lg-none"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#app-navigation"
+                    aria-controls="app-navigation"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation"
+                >
+                    <span class="app-nav-toggle-icon" aria-hidden="true"></span>
+                </button>
+            </div>
+
+            <nav class="app-sidebar-nav collapse" id="app-navigation" aria-label="Main navigation">
+                <span class="app-nav-label">Workspace</span>
+                <a
+                    class="app-nav-link{% if request.resolver_match.url_name == 'dashboard' %} is-active{% endif %}"
+                    href="{% url 'energy:dashboard' %}"
+                    {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}
+                >
+                    <span class="app-nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                            <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"></path>
+                        </svg>
+                    </span>
+                    Dashboard
+                </a>
+                {% if user.is_authenticated and user.is_staff %}
+                    <a
+                        class="app-nav-link{% if request.resolver_match.url_name == 'notion_tasks' %} is-active{% endif %}"
+                        href="{% url 'energy:notion_tasks' %}"
+                        {% if request.resolver_match.url_name == 'notion_tasks' %}aria-current="page"{% endif %}
+                    >
+                        <span class="app-nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false">
+                                <path d="M8 5h11v16H5V5h2M9 3h7v4H9zM8 14l2.5 2.5L16 11"></path>
+                            </svg>
+                        </span>
+                        Notion Tasks
+                    </a>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <main class="app-content" id="main-content">
+            <div class="app-content-inner">
+                {% if messages %}
+                    <div class="app-messages" aria-live="polite">
+                        {% for message in messages %}
+                            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="{% static 'vendor/bootstrap-5.3.3/js/bootstrap.bundle.min.js' %}" defer></script>
+    {% block page_scripts %}{% endblock %}
+</body>
+</html>

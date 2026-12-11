@@ -72,6 +72,11 @@ document.addEventListener("DOMContentLoaded", () => {
             ...history.map((day) => Number(day.manual) + Number(day.simulated)),
         );
         const scaleMaximum = Math.ceil(maximum * 10) / 10;
+        const chartStyles = getComputedStyle(document.documentElement);
+        const gridColor = chartStyles.getPropertyValue("--color-border").trim();
+        const labelColor = chartStyles.getPropertyValue("--color-text-secondary").trim();
+        const manualColor = chartStyles.getPropertyValue("--color-chart-manual").trim();
+        const simulatedColor = chartStyles.getPropertyValue("--color-chart-simulated").trim();
 
         context.font = "12px system-ui, sans-serif";
         context.textAlign = "right";
@@ -79,12 +84,12 @@ document.addEventListener("DOMContentLoaded", () => {
         for (let step = 0; step <= 4; step += 1) {
             const value = (scaleMaximum * step) / 4;
             const y = padding.top + chartHeight - (chartHeight * step) / 4;
-            context.strokeStyle = "#dee2e6";
+            context.strokeStyle = gridColor;
             context.beginPath();
             context.moveTo(padding.left, y);
             context.lineTo(width - padding.right, y);
             context.stroke();
-            context.fillStyle = "#6c757d";
+            context.fillStyle = labelColor;
             context.fillText(value.toFixed(2), padding.left - 8, y);
         }
 
@@ -94,15 +99,15 @@ document.addEventListener("DOMContentLoaded", () => {
             const x = padding.left + slotWidth * index + (slotWidth - barWidth) / 2;
             let bottom = padding.top + chartHeight;
             [
-                { value: Number(day.manual), color: "#198754" },
-                { value: Number(day.simulated), color: "#0dcaf0" },
+                { value: Number(day.manual), color: manualColor },
+                { value: Number(day.simulated), color: simulatedColor },
             ].forEach((segment) => {
                 const segmentHeight = (segment.value / scaleMaximum) * chartHeight;
                 bottom -= segmentHeight;
                 context.fillStyle = segment.color;
                 context.fillRect(x, bottom, barWidth, segmentHeight);
             });
-            context.fillStyle = "#495057";
+            context.fillStyle = labelColor;
             context.textAlign = "center";
             context.textBaseline = "top";
             context.fillText(day.label, x + barWidth / 2, height - padding.bottom + 12);
